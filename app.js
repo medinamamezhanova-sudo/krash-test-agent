@@ -181,7 +181,10 @@
   function buildSystem() {
     var c = currentCase();
     var caseText = 'КЕЙС: ' + c.title + '\n\nЧАСТЬ 1\n' + c.part1 + '\n\nЧАСТЬ 2 (данные)\n' + c.part2;
-    return window.SYSTEM_PROMPT.replace('{{CASE}}', caseText);
+    var roles = (c.roles || []).map(function (r) { return '- ' + r; }).join('\n');
+    return window.SYSTEM_PROMPT
+      .replace('{{CASE}}', caseText)
+      .replace('{{ROLES}}', roles || '- стороны в кейсе не заданы, спроси команду, чьими глазами смотреть');
   }
 
   function callModel(contents, onDone, onFail) {

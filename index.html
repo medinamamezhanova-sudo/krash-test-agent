@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Проверка концепции</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-title" id="topTitle">Проверка концепции</div>
+  <div class="top-sub" id="topSub">Креативное мышление · MBA</div>
+</header>
+
+<main>
+
+  <!-- Экран 1. Ключ доступа (только если его нет в ссылке) -->
+  <section class="screen" id="scrKey" hidden>
+    <h1>Нужен ключ доступа</h1>
+    <p class="muted">Откройте страницу по ссылке, которую дал ведущий, — в ней ключ уже есть. Или введите ключ вручную.</p>
+    <input class="field" id="keyInput" type="text" inputmode="text" autocomplete="off" placeholder="Ключ доступа">
+    <button class="btn" id="keySave">Продолжить</button>
+  </section>
+
+  <!-- Экран 2. Выбор кейса -->
+  <section class="screen" id="scrCase" hidden>
+    <h1>Ваш кейс</h1>
+    <p class="muted">Выберите кейс, с которым работает ваша команда.</p>
+    <div id="caseList" class="cards"></div>
+  </section>
+
+  <!-- Экран 3. Выбор метода -->
+  <section class="screen" id="scrMethod" hidden>
+    <h1>Способ проверки</h1>
+    <p class="muted">Выберите один — по тому, что вам важнее выяснить.</p>
+    <div id="methodList" class="cards"></div>
+    <button class="btn ghost" id="backToCase">Назад к кейсу</button>
+  </section>
+
+  <!-- Экран 4. Предупреждение для премортема -->
+  <section class="screen" id="scrWarn" hidden>
+    <h1>Сначала без телефона</h1>
+    <p id="warnText" class="warn"></p>
+    <label class="check">
+      <input type="checkbox" id="warnOk">
+      <span>Список причин собран на бумаге</span>
+    </label>
+    <button class="btn" id="warnNext" disabled>Начать</button>
+    <button class="btn ghost" id="warnBack">Выбрать другой способ</button>
+  </section>
+
+  <!-- Экран 5. Диалог -->
+  <section class="screen" id="scrChat" hidden>
+    <div class="steps" id="stepsBar"></div>
+    <div id="log" class="log"></div>
+    <div id="busy" class="busy" hidden>Агент думает…</div>
+    <div class="composer">
+      <div class="hint" id="stepHint"></div>
+      <textarea id="input" rows="3" placeholder="Ваш ответ"></textarea>
+      <button class="btn" id="send">Отправить</button>
+    </div>
+    <div class="row">
+      <button class="btn ghost small" id="copyResult" hidden>Скопировать итог</button>
+      <button class="btn ghost small" id="restart">Начать заново</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="data/cases.js"></script>
+<script src="data/prompts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

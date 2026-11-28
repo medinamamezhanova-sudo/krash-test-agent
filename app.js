@@ -358,9 +358,11 @@
   // на Android работает, на части телефонов распознавания нет — тогда кнопки просто не будет.
   (function voiceInput() {
     var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Rec) { return; }
     var btn = $('mic');
-    var rec = new Rec();
+    // Кнопки может не быть: у телефона в кэше осталась прежняя разметка. Тогда просто выходим.
+    if (!Rec || !btn) { return; }
+    var rec;
+    try { rec = new Rec(); } catch (err) { return; }
     var listening = false;
     rec.lang = 'ru-RU';
     rec.continuous = true;

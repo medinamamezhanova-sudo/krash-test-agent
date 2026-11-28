@@ -181,8 +181,8 @@
     show('scrChat');
     renderSteps();
     $('log').innerHTML = '';
-    $('composer').hidden = false;
-    $('doneNote').hidden = true;
+    if ($('composer')) { $('composer').hidden = false; }
+    if ($('doneNote')) { $('doneNote').hidden = true; }
     state.history.forEach(function (h) {
       addMsg(h.role === 'user' ? 'team' : 'agent', h.shown || h.text);
     });
@@ -332,8 +332,9 @@
 
   function finish(answer) {
     state.done = true;
-    $('composer').hidden = true;
-    $('doneNote').hidden = false;
+    // Разметка может быть старой из кэша — тогда просто оставляем кнопку копирования.
+    if ($('composer')) { $('composer').hidden = true; }
+    if ($('doneNote')) { $('doneNote').hidden = false; }
     $('copyResult').hidden = false;
     $('copyResult').textContent = 'Скопировать итог';
     $('copyResult').onclick = function () { copyFinal(answer); };
@@ -434,8 +435,8 @@
   $('restart').onclick = function () {
     if (!window.confirm('Начать заново? Весь разговор будет удалён.')) { return; }
     state = { caseId: null, methodId: null, step: 0, loop: 0, done: false, history: [] };
-    $('composer').hidden = false;
-    $('doneNote').hidden = true;
+    if ($('composer')) { $('composer').hidden = false; }
+    if ($('doneNote')) { $('doneNote').hidden = true; }
     save();
     $('copyResult').hidden = true;
     $('topTitle').textContent = 'Проверка концепции';

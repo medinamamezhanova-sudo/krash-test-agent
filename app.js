@@ -246,12 +246,15 @@
     $('busy').hidden = false;
     save();
 
-    callModel(contentsForRequest(), function (answer) {
+    callModel(contentsForRequest(), function (raw) {
+      // Метка в конце ответа говорит, пройден ли шаг. Без неё считаем, что пройден.
+      var stay = /\[\[ПОВТОР\]\]/.test(raw);
+      var answer = raw.replace(/\[\[\s*(ДАЛЬШЕ|ПОВТОР)\s*\]\]/g, '').trim();
       state.history.push({ role: 'model', text: answer });
       $('busy').hidden = true;
       $('send').disabled = false;
       addMsg('agent', answer);
-      if (state.step < m.steps.length - 1) { state.step += 1; }
+      if (!stay && state.step < m.steps.length - 1) { state.step += 1; }
       renderSteps();
       if (/ПОЧЕМУ ЭТОТ СПОСОБ/i.test(answer)) {
         $('copyResult').hidden = false;

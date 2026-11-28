@@ -30,6 +30,7 @@
     <p class="muted">Ключ лежит в файле <b>kluch.txt</b> в папке проекта. Он нужен только здесь — в QR-код он попадёт уже внутри ссылки.</p>
     <input class="field" id="keyIn" type="text" autocomplete="off" placeholder="Ключ доступа">
     <button class="btn" id="make">Построить QR</button>
+    <p class="muted" id="msg" style="margin-top:12px"></p>
   </section>
 
   <section class="screen" id="scrQr" hidden>
@@ -78,10 +79,26 @@
     document.getElementById('print').onclick = function () { window.print(); };
   }
 
+  function say(text) { document.getElementById('msg').textContent = text; }
+
   document.getElementById('make').onclick = function () {
     var v = document.getElementById('keyIn').value.trim();
-    if (v) { build(v); }
+    if (!v) {
+      say('Поле пустое. Вставьте сюда ключ из файла kluch.txt — или закройте эту вкладку и откройте файл «Открыть QR.html» в папке проекта: там ключ подставляется сам.');
+      document.getElementById('keyIn').focus();
+      return;
+    }
+    if (typeof QRCode === 'undefined') {
+      say('Не загрузилась библиотека рисования кода. Проверьте интернет и обновите страницу.');
+      return;
+    }
+    say('');
+    build(v);
   };
+
+  document.getElementById('keyIn').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { document.getElementById('make').click(); }
+  });
 
   var m = /[#&?]k=([^&]+)/.exec(location.hash);
   if (m) {

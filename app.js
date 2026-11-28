@@ -14,10 +14,13 @@
   var API = 'https://generativelanguage.googleapis.com/v1beta/models/';
   var STORE = 'krash-test-state-v1';
 
+  var MAX_LOOPS = 5;   // потолок кругов возражений, чтобы команда не зависла до конца занятия
+
   var state = {
     caseId: null,
     methodId: null,
     step: 0,
+    loop: 0,      // номер круга на шаге-цикле
     history: []   // [{ role: 'user'|'model', text: '...', shown: '...' }]
   };
 
@@ -43,9 +46,8 @@
   function markTags(html) {
     return html
       .replace(/\[из кейса\]/g, '<span class="tag case">[из кейса]</span>')
-      .replace(/\[мнение ИИ\]/g, '<span class="tag assume">[мнение ИИ]</span>')
-      .replace(/\[мнение агента\]/g, '<span class="tag assume">[мнение агента]</span>')
-      .replace(/\[допущение\]/g, '<span class="tag assume">[мнение ИИ]</span>')
+      .replace(/\[мнение(?: ИИ| агента)?\]/g, '<span class="tag assume">[мнение]</span>')
+      .replace(/\[допущение\]/g, '<span class="tag assume">[мнение]</span>')
       .replace(/\[нет данных\]/g, '<span class="tag nodata">[нет данных]</span>')
       .replace(/(добавлено ИИ)/g, '<span class="tag assume">$1</span>');
   }
@@ -159,8 +161,11 @@
       bar.appendChild(el);
     });
     $('topTitle').textContent = m.title;
-    $('topSub').textContent = currentCase().title + ' · шаг ' + Math.min(state.step + 1, m.steps.length) +
-      ' из ' + m.steps.length;
+    var cur = m.steps[Math.min(state.step, m.steps.length - 1)];
+    $('topSub').textContent = currentCase().title + ' · ' +
+      (cur.loop && state.loop > 0
+        ? 'круг ' + (state.loop + 1)
+        : 'шаг ' + Math.min(state.step + 1, m.steps.length) + ' из ' + m.steps.length);
     var step = m.steps[Math.min(state.step, m.steps.length - 1)];
     $('stepHint').textContent = step.hint || '';
   }
@@ -183,10 +188,7 @@
   function buildSystem() {
     var c = currentCase();
     var caseText = 'КЕЙС: ' + c.title + '\n\nЧАСТЬ 1\n' + c.part1 + '\n\nЧАСТЬ 2 (данные)\n' + c.part2;
-    var roles = (c.roles || []).map(function (r) { return '- ' + r; }).join('\n');
-    return window.SYSTEM_PROMPT
-      .replace('{{CASE}}', caseText)
-      .replace('{{ROLES}}', roles || '- стороны в кейсе не заданы, спроси команду, чьими глазами смотреть');
+    return window.SYSTEM_PROMPT.replace('{{CASE}}', caseText);
   }
 
   function callModel(contents, onDone, onFail) {
@@ -251,6 +253,13 @@
     var step = m.steps[Math.min(state.step, m.steps.length - 1)];
     var instruction = step.instruction === 'FINAL' ? window.FINAL_INSTRUCTION : step.instruction;
 
+    // Потолок кругов: на последнем круге агент обязан подвести черту, даже если возражения остались.
+    if (step.loop && state.loop >= MAX_LOOPS - 1) {
+      instruction += '\n\nВажно: это последний круг. Новых возражений не выдавай. Напиши стоп-фразу, ' +
+        'список своих предположений, а если возражения [из кейса] всё же остались — назови их одной строкой ' +
+        'как неснятые. Метка в конце: [[ДАЛЬШЕ]].';
+    }
+
     var full = '[Служебная инструкция ведущего практикума, команде её не показывай и не пересказывай]\n' +
       instruction + '\n\n[Ответ команды]\n' + text;
 
@@ -269,7 +278,12 @@
       $('busy').hidden = true;
       $('send').disabled = false;
       addMsg('agent', answer);
-      if (!stay && state.step < m.steps.length - 1) { state.step += 1; }
+      if (stay && step.loop) {
+        state.loop += 1;            // остаёмся на круге возражений
+      } else if (!stay && state.step < m.steps.length - 1) {
+        state.step += 1;
+        state.loop = 0;
+      }
       renderSteps();
       if (/ПОЧЕМУ ЭТОТ СПОСОБ/i.test(answer)) {
         $('copyResult').hidden = false;
@@ -340,7 +354,7 @@
 
   $('restart').onclick = function () {
     if (!window.confirm('Начать заново? Весь разговор будет удалён.')) { return; }
-    state = { caseId: null, methodId: null, step: 0, history: [] };
+    state = { caseId: null, methodId: null, step: 0, loop: 0, history: [] };
     save();
     $('copyResult').hidden = true;
     $('topTitle').textContent = 'Проверка концепции';

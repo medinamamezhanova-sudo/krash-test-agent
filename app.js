@@ -12,7 +12,7 @@
   var MODELS = ['gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash'];
   var TIMEOUT_MS = 30000;
   var API = 'https://generativelanguage.googleapis.com/v1beta/models/';
-  var STORE = 'krash-test-state-v1';
+  var STORE = 'krash-test-state-v2';   // ключ меняем, когда меняется состав методов
 
   var MAX_LOOPS = 5;   // потолок кругов возражений, чтобы команда не зависла до конца занятия
 
@@ -69,7 +69,11 @@
       var raw = localStorage.getItem(STORE);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.caseId && s.methodId) { state = s; return true; }
+        // Кейс и метод должны существовать сейчас: иначе открылся бы пустой чат.
+        var okCase = s && s.caseId && window.CASES.some(function (c) { return c.id === s.caseId; });
+        var okMethod = s && s.methodId && window.METHODS.some(function (m) { return m.id === s.methodId; });
+        if (okCase && okMethod) { state = s; return true; }
+        localStorage.removeItem(STORE);
       }
     } catch (e) {}
     return false;

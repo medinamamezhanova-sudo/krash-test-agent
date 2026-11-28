@@ -82,7 +82,9 @@
   // ---------- ключ доступа ----------
 
   function readKey() {
-    var m = /[#&?]k=([^&]+)/.exec(window.location.hash + window.location.search);
+    // Разбираем отдельно: при адресе вида index.html?r=1#k=КЛЮЧ склейка цепляла к ключу хвост.
+    var m = /[#&]k=([^&?#]+)/.exec(window.location.hash) ||
+            /[?&]k=([^&?#]+)/.exec(window.location.search);
     if (m) {
       key = decodeURIComponent(m[1]);
       try { sessionStorage.setItem('kt-key', key); } catch (e) {}

@@ -285,7 +285,7 @@
         state.loop = 0;
       }
       renderSteps();
-      if (/ПОЧЕМУ ЭТОТ СПОСОБ/i.test(answer)) {
+      if (/ИДЕЯ ПОСЛЕ ПРОВЕРКИ/i.test(answer)) {
         $('copyResult').hidden = false;
         $('copyResult').onclick = function () { copyFinal(answer); };
       }
@@ -318,7 +318,7 @@
   }
 
   function copyFinal(answer) {
-    var start = answer.search(/ПОЧЕМУ ЭТОТ СПОСОБ/i);
+    var start = answer.search(/ИДЕЯ ПОСЛЕ ПРОВЕРКИ/i);
     var txt = start >= 0 ? answer.slice(start) : answer;
     txt = currentCase().title + ' · ' + currentMethod().title + '\n\n' + txt;
     if (navigator.clipboard) {

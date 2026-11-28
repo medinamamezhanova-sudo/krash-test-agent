@@ -7,8 +7,10 @@
   // Если первая модель не ответила за TIMEOUT_MS, страница сама пробует следующую.
   // Замеры 28.11.2026: flash-lite отвечает за 2–3 секунды, gemini-3.5-flash в тот день
   // был перегружен и отдавал ошибку через две с лишним минуты. Поэтому быстрая — первая.
-  var MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
-  var TIMEOUT_MS = 45000;
+  // Замеры 28.11.2026: flash-lite отвечает за секунду, 3-flash-preview примерно за десять,
+  // остальные flash-модели в тот вечер отдавали 503 «высокий спрос».
+  var MODELS = ['gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.5-flash'];
+  var TIMEOUT_MS = 30000;
   var API = 'https://generativelanguage.googleapis.com/v1beta/models/';
   var STORE = 'krash-test-state-v1';
 
@@ -195,6 +197,7 @@
     };
 
     var tried = 0;
+    var retried = 0;
 
     function attempt() {
       var model = MODELS[tried];
@@ -217,6 +220,15 @@
         onDone(text);
       }).catch(function (err) {
         clearTimeout(timer);
+        var msg = String((err && (err.name + ' ' + err.message)) || err);
+        // 503 и обрывы связи обычно временные: пробуем ту же модель ещё раз, потом меняем модель.
+        var temporary = /^\s*5\d\d|UNAVAILABLE|overloaded|AbortError|aborted|Failed to fetch|NetworkError/i.test(msg);
+        if (temporary && retried < 1) {
+          retried += 1;
+          setTimeout(attempt, 1500);
+          return;
+        }
+        retried = 0;
         tried += 1;
         if (tried < MODELS.length) { attempt(); return; }
         onFail(err);

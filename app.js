@@ -354,6 +354,60 @@
 
   $('send').onclick = send;
 
+  // Диктовка голосом. Кнопка появляется только там, где браузер это умеет:
+  // на Android работает, на части телефонов распознавания нет — тогда кнопки просто не будет.
+  (function voiceInput() {
+    var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) { return; }
+    var btn = $('mic');
+    var rec = new Rec();
+    var listening = false;
+    rec.lang = 'ru-RU';
+    rec.continuous = true;
+    rec.interimResults = false;
+
+    rec.onresult = function (e) {
+      var text = '';
+      for (var i = e.resultIndex; i < e.results.length; i += 1) {
+        if (e.results[i].isFinal) { text += e.results[i][0].transcript; }
+      }
+      if (!text) { return; }
+      var field = $('input');
+      field.value = (field.value ? field.value.replace(/\s*$/, ' ') : '') + text.trim();
+    };
+    rec.onerror = function (e) {
+      listening = false;
+      btn.textContent = 'Говорить';
+      if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) {
+        addMsg('err', 'Браузер не дал доступ к микрофону. Разрешите его в настройках сайта или наберите текст руками.', 'err');
+      }
+    };
+    rec.onend = function () {
+      if (listening) {
+        try { rec.start(); return; } catch (err) { /* перезапуск не удался */ }
+      }
+      listening = false;
+      btn.textContent = 'Говорить';
+    };
+
+    btn.hidden = false;
+    btn.onclick = function () {
+      if (listening) {
+        listening = false;
+        rec.stop();
+        btn.textContent = 'Говорить';
+        return;
+      }
+      try {
+        rec.start();
+        listening = true;
+        btn.textContent = 'Слушаю… нажмите, чтобы закончить';
+      } catch (err) {
+        listening = false;
+      }
+    };
+  })();
+
   $('input').addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { send(); }
   });

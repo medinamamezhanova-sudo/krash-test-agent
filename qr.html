@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>QR для команд</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .qrbox { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 18px 0; }
+  #qr img, #qr canvas { width: 320px; height: 320px; }
+  .link { word-break: break-all; font-size: 13px; color: var(--grey); background: #f4f6f8;
+          padding: 10px; border-radius: 8px; }
+  @media print {
+    .top, .noprint { display: none; }
+    #qr img, #qr canvas { width: 420px; height: 420px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-title">QR для команд</div>
+  <div class="top-sub">Проверка концепции · MBA</div>
+</header>
+
+<main>
+  <section class="screen" id="scrAsk">
+    <h1>Вставьте ключ</h1>
+    <p class="muted">Ключ лежит в файле <b>kluch.txt</b> в папке проекта. Он нужен только здесь — в QR-код он попадёт уже внутри ссылки.</p>
+    <input class="field" id="keyIn" type="text" autocomplete="off" placeholder="Ключ доступа">
+    <button class="btn" id="make">Построить QR</button>
+  </section>
+
+  <section class="screen" id="scrQr" hidden>
+    <h1>Готово</h1>
+    <p class="muted">Покажите этот код на экране или распечатайте. Команда наводит камеру телефона — и сразу попадает к агенту.</p>
+    <div class="qrbox">
+      <div id="qr"></div>
+      <button class="btn noprint" id="dl">Скачать картинкой</button>
+      <button class="btn ghost noprint" id="print">Распечатать</button>
+    </div>
+    <p class="muted noprint">Ссылка внутри кода — её же можно отправить в чат команде:</p>
+    <div class="link noprint" id="linkOut"></div>
+    <p class="muted noprint" style="margin-top:18px">После практикума ключ нужно удалить в Google AI Studio: он зашит в этот код, и у всех, кто его сканировал, останется доступ.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var base = location.href.replace(/qr\.html.*$/, 'index.html');
+
+  function build(key) {
+    var url = base + '#k=' + encodeURIComponent(key);
+    document.getElementById('qr').innerHTML = '';
+    new QRCode(document.getElementById('qr'), {
+      text: url,
+      width: 420,
+      height: 420,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    document.getElementById('linkOut').textContent = url;
+    document.getElementById('scrAsk').hidden = true;
+    document.getElementById('scrQr').hidden = false;
+
+    document.getElementById('dl').onclick = function () {
+      var cv = document.querySelector('#qr canvas');
+      var img = document.querySelector('#qr img');
+      var data = cv ? cv.toDataURL('image/png') : (img ? img.src : null);
+      if (!data) { return; }
+      var a = document.createElement('a');
+      a.href = data;
+      a.download = 'QR — проверка концепции.png';
+      a.click();
+    };
+    document.getElementById('print').onclick = function () { window.print(); };
+  }
+
+  document.getElementById('make').onclick = function () {
+    var v = document.getElementById('keyIn').value.trim();
+    if (v) { build(v); }
+  };
+
+  var m = /[#&?]k=([^&]+)/.exec(location.hash);
+  if (m) {
+    if (history.replaceState) { history.replaceState(null, '', location.pathname); }
+    build(decodeURIComponent(m[1]));
+  }
+})();
+</script>
+</body>
+</html>

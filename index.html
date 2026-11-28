@@ -56,7 +56,8 @@
     <div class="steps" id="stepsBar"></div>
     <div id="log" class="log"></div>
     <div id="busy" class="busy" hidden>Агент думает…</div>
-    <div class="composer">
+    <div class="done" id="doneNote" hidden>Проверка завершена. Перепишите итог в бланк — или начните заново.</div>
+    <div class="composer" id="composer">
       <div class="hint" id="stepHint"></div>
       <textarea id="input" rows="3" placeholder="Ваш ответ"></textarea>
       <button class="btn ghost" id="mic" hidden>Говорить</button>
@@ -71,8 +72,8 @@
 </main>
 
 <!-- ?v= меняем при правке файлов, иначе телефон покажет старую версию из кэша -->
-<script src="data/cases.js?v=16"></script>
-<script src="data/prompts.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="data/cases.js?v=17"></script>
+<script src="data/prompts.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

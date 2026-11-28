@@ -21,6 +21,7 @@
     methodId: null,
     step: 0,
     loop: 0,      // номер круга на шаге-цикле
+    done: false,  // итог собран, разговор закрыт
     history: []   // [{ role: 'user'|'model', text: '...', shown: '...' }]
   };
 
@@ -180,9 +181,16 @@
     show('scrChat');
     renderSteps();
     $('log').innerHTML = '';
+    $('composer').hidden = false;
+    $('doneNote').hidden = true;
     state.history.forEach(function (h) {
       addMsg(h.role === 'user' ? 'team' : 'agent', h.shown || h.text);
     });
+    if (state.done) {
+      // Телефон блокировался после итога: возвращаем закрытый вид, а не новый круг.
+      var last = state.history.filter(function (h) { return h.role === 'model'; }).pop();
+      finish(last ? last.text : '');
+    }
     if (!state.history.length) {
       var m = currentMethod();
       addMsg('agent', 'Способ проверки: ' + m.title + '. Кейс: ' + currentCase().title +
@@ -292,8 +300,7 @@
       }
       renderSteps();
       if (/ИДЕЯ ПОСЛЕ ПРОВЕРКИ/i.test(answer)) {
-        $('copyResult').hidden = false;
-        $('copyResult').onclick = function () { copyFinal(answer); };
+        finish(answer);   // итог собран: дальше отвечать некуда, иначе он повторяется
       }
       save();
     }, function (err) {
@@ -321,6 +328,16 @@
       return 'Нет связи. Проверьте интернет на телефоне и нажмите «Отправить» ещё раз — ваш текст сохранён.';
     }
     return 'Не получилось связаться с агентом. Попробуйте ещё раз — ваш текст сохранён.';
+  }
+
+  function finish(answer) {
+    state.done = true;
+    $('composer').hidden = true;
+    $('doneNote').hidden = false;
+    $('copyResult').hidden = false;
+    $('copyResult').textContent = 'Скопировать итог';
+    $('copyResult').onclick = function () { copyFinal(answer); };
+    save();
   }
 
   function copyFinal(answer) {
@@ -416,7 +433,9 @@
 
   $('restart').onclick = function () {
     if (!window.confirm('Начать заново? Весь разговор будет удалён.')) { return; }
-    state = { caseId: null, methodId: null, step: 0, loop: 0, history: [] };
+    state = { caseId: null, methodId: null, step: 0, loop: 0, done: false, history: [] };
+    $('composer').hidden = false;
+    $('doneNote').hidden = true;
     save();
     $('copyResult').hidden = true;
     $('topTitle').textContent = 'Проверка концепции';

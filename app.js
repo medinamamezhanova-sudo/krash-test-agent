@@ -41,7 +41,9 @@
   function markTags(html) {
     return html
       .replace(/\[из кейса\]/g, '<span class="tag case">[из кейса]</span>')
-      .replace(/\[допущение\]/g, '<span class="tag assume">[допущение]</span>')
+      .replace(/\[мнение ИИ\]/g, '<span class="tag assume">[мнение ИИ]</span>')
+      .replace(/\[мнение агента\]/g, '<span class="tag assume">[мнение агента]</span>')
+      .replace(/\[допущение\]/g, '<span class="tag assume">[мнение ИИ]</span>')
       .replace(/\[нет данных\]/g, '<span class="tag nodata">[нет данных]</span>')
       .replace(/(добавлено ИИ)/g, '<span class="tag assume">$1</span>');
   }

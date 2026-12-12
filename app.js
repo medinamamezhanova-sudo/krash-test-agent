@@ -189,6 +189,7 @@
   function startChat() {
     show('scrChat');
     renderSteps();
+    dropPhoto();
     $('log').innerHTML = '';
     if ($('composer')) { $('composer').hidden = false; }
     if ($('doneNote')) { $('doneNote').hidden = true; }

@@ -12,6 +12,9 @@
 
 * { box-sizing: border-box; }
 
+/* display: flex у блоков сильнее атрибута hidden — возвращаем ему силу */
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;

@@ -309,7 +309,7 @@
       var answer = raw.replace(/\[\[\s*(ДАЛЬШЕ|ПОВТОР)\s*\]\]/g, '').trim();
       state.history.push({ role: 'model', text: answer });
       $('busy').hidden = true;
-      $('send').disabled = false;
+      fitInput();
       addMsg('agent', answer);
       if (stay && step.loop) {
         state.loop += 1;            // остаёмся на круге возражений
@@ -324,7 +324,7 @@
       save();
     }, function (err) {
       $('busy').hidden = true;
-      $('send').disabled = false;
+      fitInput();
       state.history.pop();
       $('input').value = text;
       addMsg('err', friendlyError(err), 'err');

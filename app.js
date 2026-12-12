@@ -297,6 +297,7 @@
     addMsg('team', text, null, pendingPhoto ? pendingPhoto.thumb : null);
     dropPhoto();
     $('input').value = '';
+    fitInput();
     $('send').disabled = true;
     $('busy').hidden = false;
     save();
@@ -395,6 +396,7 @@
     pendingPhoto = null;
     if ($('photoNote')) { $('photoNote').hidden = true; }
     if ($('photoInput')) { $('photoInput').value = ''; }
+    fitInput();
   }
 
   function takePhoto(file) {
@@ -416,6 +418,7 @@
             Math.round(pendingPhoto.data.length * 0.75 / 1024) + ' КБ';
         }
         if ($('photoNote')) { $('photoNote').hidden = false; }
+        fitInput();
       };
       img.onerror = function () { addMsg('err', 'Не получилось прочитать это изображение. Попробуйте другое.', 'err'); };
       img.src = reader.result;
@@ -431,6 +434,16 @@
     };
     if ($('photoDrop')) { $('photoDrop').onclick = dropPhoto; }
   }
+
+  // Поле растёт под текст, кнопка отправки живёт, только когда есть что отправить.
+  function fitInput() {
+    var f = $('input');
+    f.style.height = 'auto';
+    f.style.height = Math.min(f.scrollHeight, 140) + 'px';
+    $('send').disabled = !f.value.trim() && !pendingPhoto;
+  }
+
+  $('input').addEventListener('input', fitInput);
 
   $('send').onclick = send;
 
@@ -459,7 +472,7 @@
     };
     rec.onerror = function (e) {
       listening = false;
-      btn.textContent = 'Говорить';
+      btn.classList.remove('on');
       if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) {
         addMsg('err', 'Браузер не дал доступ к микрофону. Разрешите его в настройках сайта или наберите текст руками.', 'err');
       }
@@ -469,7 +482,7 @@
         try { rec.start(); return; } catch (err) { /* перезапуск не удался */ }
       }
       listening = false;
-      btn.textContent = 'Говорить';
+      btn.classList.remove('on');
     };
 
     btn.hidden = false;
@@ -477,13 +490,13 @@
       if (listening) {
         listening = false;
         rec.stop();
-        btn.textContent = 'Говорить';
+        btn.classList.remove('on');
         return;
       }
       try {
         rec.start();
         listening = true;
-        btn.textContent = 'Слушаю… нажмите, чтобы закончить';
+        btn.classList.add('on');
       } catch (err) {
         listening = false;
       }

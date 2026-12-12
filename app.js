@@ -62,7 +62,15 @@
   }
 
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+    // Фотографии в память браузера не кладём: они туда не влезут. В разговоре они остаются.
+    try {
+      var light = {};
+      for (var k in state) { if (k !== 'history') { light[k] = state[k]; } }
+      light.history = state.history.map(function (h) {
+        return { role: h.role, text: h.text, shown: h.shown };
+      });
+      localStorage.setItem(STORE, JSON.stringify(light));
+    } catch (e) {}
   }
 
   function restore() {
@@ -149,11 +157,12 @@
 
   // ---------- диалог ----------
 
-  function addMsg(who, text, cls) {
+  function addMsg(who, text, cls, thumb) {
     var d = document.createElement('div');
     d.className = 'msg ' + (cls || who);
     var label = who === 'agent' ? 'Агент' : (who === 'team' ? 'Ваша команда' : 'Ошибка');
-    d.innerHTML = '<span class="who">' + label + '</span>' + markTags(esc(text));
+    var shot = thumb ? '<img class="shot" src="' + thumb + '" alt="">' : '';
+    d.innerHTML = '<span class="who">' + label + '</span>' + markTags(esc(text)) + shot;
     $('log').appendChild(d);
     d.scrollIntoView({ block: 'end' });
   }
@@ -256,13 +265,18 @@
 
   function contentsForRequest() {
     return state.history.map(function (h) {
-      return { role: h.role, parts: [{ text: h.text }] };
+      var parts = [{ text: h.text }];
+      if (h.photo) {
+        parts.push({ inline_data: { mime_type: h.photo.mime, data: h.photo.data } });
+      }
+      return { role: h.role, parts: parts };
     });
   }
 
   function send() {
     var text = $('input').value.trim();
-    if (!text) { return; }
+    if (!text && !pendingPhoto) { return; }
+    if (!text) { text = 'Смотри фото.'; }
     var m = currentMethod();
     var step = m.steps[Math.min(state.step, m.steps.length - 1)];
     var instruction = step.instruction === 'FINAL' ? window.FINAL_INSTRUCTION : step.instruction;
@@ -277,8 +291,11 @@
     var full = '[Служебная инструкция ведущего практикума, команде её не показывай и не пересказывай]\n' +
       instruction + '\n\n[Ответ команды]\n' + text;
 
-    state.history.push({ role: 'user', text: full, shown: text });
-    addMsg('team', text);
+    var entry = { role: 'user', text: full, shown: text };
+    if (pendingPhoto) { entry.photo = { mime: pendingPhoto.mime, data: pendingPhoto.data }; }
+    state.history.push(entry);
+    addMsg('team', text, null, pendingPhoto ? pendingPhoto.thumb : null);
+    dropPhoto();
     $('input').value = '';
     $('send').disabled = true;
     $('busy').hidden = false;
@@ -369,6 +386,51 @@
   $('warnOk').onchange = function () { $('warnNext').disabled = !this.checked; };
   $('warnNext').onclick = function () { startChat(); };
   $('warnBack').onclick = function () { renderMethods(); show('scrMethod'); };
+
+  // ---------- фотографии ----------
+
+  var pendingPhoto = null;   // { mime, data: base64 без заголовка, thumb: для показа в чате }
+
+  function dropPhoto() {
+    pendingPhoto = null;
+    if ($('photoNote')) { $('photoNote').hidden = true; }
+    if ($('photoInput')) { $('photoInput').value = ''; }
+  }
+
+  function takePhoto(file) {
+    // Снимок с телефона весит мегабайты: уменьшаем до 1200 точек по длинной стороне.
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1200 / Math.max(img.width, img.height));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k);
+        cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var url = cv.toDataURL('image/jpeg', 0.82);
+        pendingPhoto = { mime: 'image/jpeg', data: url.split(',')[1], thumb: url };
+        if ($('photoThumb')) { $('photoThumb').src = url; }
+        if ($('photoText')) {
+          $('photoText').textContent = 'Фото готово, ' +
+            Math.round(pendingPhoto.data.length * 0.75 / 1024) + ' КБ';
+        }
+        if ($('photoNote')) { $('photoNote').hidden = false; }
+      };
+      img.onerror = function () { addMsg('err', 'Не получилось прочитать это изображение. Попробуйте другое.', 'err'); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { addMsg('err', 'Не получилось открыть файл.', 'err'); };
+    reader.readAsDataURL(file);
+  }
+
+  if ($('photo') && $('photoInput')) {
+    $('photo').onclick = function () { $('photoInput').click(); };
+    $('photoInput').onchange = function () {
+      if (this.files && this.files[0]) { takePhoto(this.files[0]); }
+    };
+    if ($('photoDrop')) { $('photoDrop').onclick = dropPhoto; }
+  }
 
   $('send').onclick = send;
 

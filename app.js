@@ -107,6 +107,10 @@
       var saved = sessionStorage.getItem('kt-key');
       if (saved) { key = saved; return true; }
     } catch (e) {}
+    // встроенный ключ: страница открывается сразу, без ввода
+    if (window.DOSTUP && window.DOSTUP.length) {
+      try { key = atob(window.DOSTUP.join('')); if (key) { return true; } } catch (e) {}
+    }
     return false;
   }
 
